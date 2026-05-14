@@ -1,0 +1,96 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url = env("DATABASE_URL")
+}
+
+// --- TABELA DE USUÁRIOS ---
+model Usuario {
+  id Int @id @default(autoincrement())
+  nome String
+  email String @unique
+  senha String
+  cargo String @default("CAIXA") // CAIXA ou ADMIN
+
+  criadoEm DateTime @default(now())
+
+  Venda Venda[]
+  Caixa Caixa[]
+}
+
+// --- TABELA DE PRODUTOS ---
+model Produto {
+  id Int @id @default(autoincrement())
+  nome String
+  codigo String @unique
+  preco Float
+  precoCusto Float @default(0)
+  quantidade Int @default(0)
+  criadoEm DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  ItemVenda ItemVenda[]
+}
+
+// --- TABELA DE VENDAS ---
+model Venda {
+  id Int @id @default(autoincrement())
+  total Float
+  totalCusto Float @default(0)
+  lucro Float @default(0)
+  formaPagamento String
+  troco Float @default(0)
+  criadoEm DateTime @default(now())
+
+  usuarioId Int?
+  usuario Usuario? @relation(fields: [usuarioId], references: [id])
+
+  itens ItemVenda[]
+}
+
+// --- TABELA DE ITENS DA VENDA ---
+model ItemVenda {
+  id Int @id @default(autoincrement())
+  quantidade Int
+  precoUnit Float
+  precoCusto Float @default(0)
+
+  vendaId Int
+  venda Venda @relation(fields: [vendaId], references: [id], onDelete: Cascade)
+
+  produtoId Int
+  produto Produto @relation(fields: [produtoId], references: [id])
+}
+
+// --- TABELA DE CAIXA ---
+model Caixa {
+  id Int @id @default(autoincrement())
+  dataAbertura DateTime @default(now())
+  dataFechamento DateTime?
+  valorAbertura Float
+  valorFechamento Float?
+  status String @default("ABERTO") // ABERTO ou FECHADO
+
+  usuarioId Int
+  usuario Usuario @relation(fields: [usuarioId], references: [id])
+
+  movimentacoes MovimentacaoCaixa[]
+}
+
+// --- TABELA DE MOVIMENTAÇÃO DO CAIXA ---
+model MovimentacaoCaixa {
+  id Int @id @default(autoincrement())
+  tipo String // ENTRADA, SAIDA, SANGRIA, SUPRIMENTO
+  valor Float
+  descricao String
+  criadoEm DateTime @default(now())
+
+  caixaId Int
+  caixa Caixa @relation(fields: [caixaId], references: [id], onDelete: Cascade)
+}
